@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shabd Ghar — web preview (concept aid, not the Lens)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ivory:#FFF9F0; --paper:#FFFDF8; --ink:#2B2118; --muted:#7A6A54; --faint:#A08B6A;
+    --green:#1E5B3F; --green-soft:#E3EFE4; --saffron:#E08A2E; --terra:#C4552D;
+    --line:#E7DCC8; --bg:#F6EFE3; --shadow:0 14px 30px rgba(43,33,24,.12);
+  }
+  *{box-sizing:border-box;margin:0}
+  html{scroll-behavior:smooth}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+  button{font-family:inherit}
+  button:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
+
+  /* ---------- header ---------- */
+  header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 32px;max-width:1240px;width:100%;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{width:40px;height:40px;border-radius:12px;background:var(--green);display:grid;place-items:center;flex:none}
+  .brand-name{font-family:Fraunces,Georgia,serif;font-size:22px;line-height:1}
+  .brand small{display:block;font-family:Inter,sans-serif;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin-top:4px}
+  .badge{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:7px 13px;background:var(--ivory);color:var(--muted);white-space:nowrap}
+  .badge b{color:var(--terra)}
+
+  main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:2px 28px 20px}
+
+  /* ---------- hero + daily word ---------- */
+  .top{display:grid;grid-template-columns:1fr 330px;gap:28px;align-items:center;margin:6px 0 16px}
+  h1{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.01em}
+  h1 em{color:var(--green);font-style:italic}
+  .sub{color:var(--muted);margin-top:9px;font-size:15px;line-height:1.5;max-width:520px}
+  .sub b{color:var(--ink);font-weight:600}
+
+  .daily{align-self:center;display:flex;align-items:center;gap:14px;background:var(--ivory);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 8px 22px rgba(43,33,24,.06)}
+  .daily-label{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--saffron);writing-mode:vertical-rl;transform:rotate(180deg)}
+  .daily-card{flex:1;min-width:0;height:74px;perspective:700px;background:none;border:none;cursor:pointer;padding:0;text-align:left}
+  .daily-inner{display:block;position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.34,1.3,.5,1);transform-style:preserve-3d}
+  .daily-card.flipped .daily-inner{transform:rotateY(180deg)}
+  .daily-face{position:absolute;inset:0;backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .daily-face.back{transform:rotateY(180deg)}
+  .daily-word{display:block;font-family:"Noto Sans Devanagari",Inter,sans-serif;font-size:30px;font-weight:600;line-height:1.15}
+  .daily-hint{display:block;white-space:nowrap;font-size:11px;color:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+  .daily-eng{display:block;font-family:Fraunces,Georgia,serif;font-size:26px;color:var(--green);line-height:1.1}
+  .daily-ex{display:block;font-size:12.5px;color:var(--muted)}
+
+  .speak{width:34px;height:34px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--green);display:grid;place-items:center;cursor:pointer;transition:transform .15s,background .15s,color .15s;box-shadow:0 4px 10px rgba(43,33,24,.10)}
+  .speak:hover{background:var(--green);color:#fff;transform:scale(1.08)}
+  .speak:active{transform:scale(.96)}
+  .speak svg{width:17px;height:17px}
+  .speak.speaking{background:var(--saffron);color:#fff;border-color:var(--saffron)}
+
+  /* ---------- HUD ---------- */
+  .hud{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:14px}
+  .toggle{display:flex;background:#EDE2CC;border-radius:999px;padding:4px;gap:2px}
+  .toggle button{border:none;background:transparent;padding:8px 22px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
+  .toggle button[aria-pressed="true"]{background:var(--green);color:#fff;box-shadow:0 4px 12px rgba(30,91,63,.3)}
+  .xp{flex:1;min-width:220px;display:flex;align-items:center;gap:12px}
+  .level{font-size:13px;font-weight:700;white-space:nowrap}
+  .level span{color:var(--muted);font-weight:500}
+  .xp-track{flex:1;height:12px;border-radius:999px;background:#EDE2CC;overflow:hidden;box-shadow:inset 0 1px 3px rgba(43,33,24,.12)}
+  .xp-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--saffron),#EFA94A);transition:width .7s cubic-bezier(.22,1,.36,1)}
+  .xp-num{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+  .chip{display:flex;align-items:center;gap:7px;background:var(--ivory);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600}
+  .chip svg{width:15px;height:15px;color:var(--green)}
+  .chip .dim{color:var(--faint);font-weight:500}
+  .reset{background:none;border:none;color:var(--faint);font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:4px}
+  .reset:hover{color:var(--terra)}
+
+  /* ---------- room ---------- */
+  .room{position:relative;height:560px;border:1px solid var(--line);border-radius:26px;background:#FBF4E6;overflow:hidden;box-shadow:0 24px 50px rgba(43,33,24,.10)}
+  .scene{position:absolute;inset:0;width:100%;height:100%}
+  #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+
+  .quizbar{position:absolute;top:14px;left:50%;transform:translate(-50%,-16px);z-index:20;display:flex;align-items:center;gap:16px;background:rgba(255,253,248,.96);border:1px solid var(--line);border-radius:999px;padding:9px 20px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;max-width:94%}
+  body.quiz .quizbar{opacity:1;transform:translate(-50%,0)}
+  #prompt{font-family:Fraunces,Georgia,serif;font-size:19px;white-space:nowrap}
+  #prompt b{color:var(--terra)}
+  #prompt .sahi{color:var(--green)}
+  .qstat{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .qstat svg{width:16px;height:16px}
+  .qstat.flame{color:var(--terra)}
+  .qstat.flame.hot svg{animation:flicker .5s ease-in-out infinite alternate}
+  @keyframes flicker{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.18) rotate(2deg)}}
+  .qprogress{position:absolute;top:0;left:0;right:0;height:6px;background:rgba(231,220,200,.7);z-index:21;opacity:0;transition:opacity .3s}
+  body.quiz .qprogress{opacity:1}
+  .qprogress-fill{height:100%;width:0;background:var(--green);border-radius:0 999px 999px 0;transition:width .5s cubic-bezier(.22,1,.36,1)}
+
+  /* ---------- cards ---------- */
+  .card-wrap{position:absolute;width:168px;height:104px;z-index:10;transition:opacity .35s ease,transform .35s cubic-bezier(.34,1.3,.5,1),filter .35s ease}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .card{width:100%;height:100%;perspective:900px;cursor:pointer;background:none;border:none;padding:0;display:block;animation:bob 4.5s ease-in-out infinite}
+  .card:active .face{transform:scale(.97)}
+  /* One card in focus at a time (gaze focus in the Lens); the rest stay quiet. */
+  .card-wrap:not(.focused){opacity:.88;transform:scale(.95);filter:saturate(.85)}
+  .card-wrap.focused{transform:scale(1.1);z-index:16}
+  .card-wrap.focused .face{border-color:var(--saffron);box-shadow:0 0 0 3px rgba(224,138,46,.32),0 20px 38px rgba(43,33,24,.18)}
+  .card-wrap.correct .face{border-color:var(--green)}
+  /* Progress/streak live at the focused card, where the user already looks — no corner HUD. */
+  .focus-meta{position:absolute;left:50%;bottom:-34px;transform:translate(-50%,4px);display:flex;align-items:center;gap:6px;background:rgba(255,253,248,.95);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;box-shadow:0 6px 16px rgba(43,33,24,.10)}
+  .card-wrap.focused .focus-meta{opacity:1;transform:translate(-50%,0)}
+  .focus-meta .dot{width:8px;height:8px;border-radius:50%;background:#E3D5B8}
+  .focus-meta .dot.done{background:var(--green)}
+  .focus-meta .dot.now{background:var(--saffron);box-shadow:0 0 0 3px rgba(224,138,46,.25)}
+  .inner{position:relative;display:block;width:100%;height:100%;transition:transform .55s cubic-bezier(.34,1.25,.5,1);transform-style:preserve-3d}
+  .card.flipped .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:10px 12px;text-align:center;transition:border-color .2s,box-shadow .25s}
+  .face.back{transform:rotateY(180deg);background:var(--green-soft);border-color:#BFD6C2}
+  .card:hover .face{border-color:var(--green)}
+  .card-wrap .speak{position:absolute;top:-13px;right:-13px;z-index:12;width:38px;height:38px}
+  .word{font-family:"Noto Sans Devanagari",Inter,sans-serif;font-size:35px;font-weight:600;line-height:1.15}
+  .trans{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+  .eng{font-family:Fraunces,Georgia,serif;font-size:29px;color:var(--green);line-height:1.1}
+  .ex{font-size:12.5px;color:var(--muted);line-height:1.35}
+  .flip-hint{position:absolute;bottom:7px;right:10px;color:var(--faint);display:flex}
+  .flip-hint svg{width:14px;height:14px}
+  .mastered-badge{position:absolute;top:8px;left:9px;width:19px;height:19px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;opacity:0;transform:scale(.4);transition:opacity .25s,transform .35s cubic-bezier(.34,1.6,.5,1)}
+  .mastered-badge svg{width:11px;height:11px}
+  .card-wrap.mastered .mastered-badge{opacity:1;transform:scale(1)}
+  .card-wrap.correct .face{border-color:var(--green);box-shadow:0 0 0 4px rgba(30,91,63,.28),0 18px 36px rgba(30,91,63,.25)}
+  .card-wrap.correct{animation:pop .5s cubic-bezier(.34,1.6,.5,1)}
+  @keyframes pop{40%{transform:scale(1.09)}}
+  .card-wrap.wrong{animation:shake .4s}
+  @keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}90%{transform:translateX(3px)}}
+  .card-wrap.wrong .face{border-color:var(--terra)}
+  .xp-pop{position:absolute;left:50%;top:-6px;transform:translateX(-50%);z-index:13;font-size:14px;font-weight:800;color:var(--saffron);text-shadow:0 1px 0 #fff;pointer-events:none;animation:xpRise 1.1s ease-out forwards;white-space:nowrap}
+  @keyframes xpRise{to{transform:translate(-50%,-38px);opacity:0}}
+
+  /* ---------- end screen / toast ---------- */
+  .end{position:absolute;inset:0;z-index:25;display:grid;place-items:center;background:rgba(43,33,24,.28);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s}
+  .end.show{opacity:1;pointer-events:auto}
+  .end-panel{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:30px 38px;text-align:center;box-shadow:0 30px 60px rgba(43,33,24,.28);transform:translateY(14px) scale(.96);transition:transform .4s cubic-bezier(.34,1.4,.5,1);max-width:92%}
+  .end.show .end-panel{transform:none}
+  .medal{width:62px;height:62px;margin:0 auto 12px;border-radius:50%;background:var(--green-soft);display:grid;place-items:center;color:var(--green)}
+  .medal svg{width:32px;height:32px}
+  .end h2{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:30px}
+  .end .hindi-line{font-family:"Noto Sans Devanagari",sans-serif;color:var(--muted);margin-top:2px}
+  .end-stats{display:flex;gap:26px;justify-content:center;margin:20px 0 24px}
+  .end-stats div b{display:block;font-size:25px;font-family:Fraunces,Georgia,serif}
+  .end-stats div span{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--faint);font-weight:700}
+  .end-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  button.cta{background:var(--green);color:#fff;border:none;border-radius:999px;padding:12px 28px;font-size:15px;font-weight:600;cursor:pointer;transition:transform .15s,opacity .15s}
+  button.cta:hover{opacity:.93;transform:translateY(-1px)}
+  button.ghost{background:transparent;color:var(--green);border:1.5px solid var(--green);border-radius:999px;padding:11px 24px;font-size:15px;font-weight:600;cursor:pointer}
+  button.ghost:hover{background:var(--green-soft)}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);z-index:50;background:var(--ink);color:#FFF6E8;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:600;box-shadow:0 18px 40px rgba(43,33,24,.35);transition:transform .45s cubic-bezier(.34,1.3,.5,1);max-width:92vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+  .toast b{color:#F2B45C}
+
+  footer{text-align:center;color:var(--faint);font-size:12px;padding:4px 20px 18px;line-height:1.6}
+  footer b{color:var(--muted)}
+
+  @media (max-width:860px){
+    header{padding:14px 18px}
+    main{padding:0 14px 16px}
+    .top{grid-template-columns:1fr;gap:14px}
+    .room{height:600px}
+    .card-wrap{width:118px;height:82px}
+    .word{font-size:25px}.eng{font-size:21px}.ex{font-size:10.5px}
+    .quizbar{gap:10px;padding:8px 14px}
+    #prompt{font-size:16px}
+    .qstat.hide-sm{display:none}
+    .badge{display:none}
+    .daily-label{display:none}
+    .card-wrap{width:104px;height:78px}
+    .card-wrap[data-id="darwaza"]{left:2%!important;top:4%!important}
+    .card-wrap[data-id="rasoi"]{left:35%!important;top:3%!important}
+    .card-wrap[data-id="khidki"]{left:67%!important;top:4%!important}
+    .card-wrap[data-id="kursi"]{left:2%!important;top:58%!important}
+    .card-wrap[data-id="mez"]{left:35%!important;top:61%!important}
+    .card-wrap[data-id="kitab"]{left:67%!important;top:58%!important}
+    .word{font-size:22px}.eng{font-size:19px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card,.qstat.flame.hot svg{animation:none}
+    .card-wrap{transition:none}
+    .inner,.daily-inner{transition-duration:.01s}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFF6E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M9.5 19.5v-5h5v5"/></svg>
+    </span>
+    <span class="brand-name">Shabd Ghar<small>शब्द घर · word house</small></span>
+  </div>
+  <div class="badge">Web preview · <b>concept aid, not the Lens</b></div>
+</header>
+
+<main>
+  <div class="top">
+    <div>
+      <h1>Your room is your <em>Hindi teacher.</em></h1>
+      <p class="sub">Cards anchor to the objects they name — one in focus at a time. <b>Tap to flip, listen, then quiz yourself.</b> In SPECS AR: look, then pinch. Objects are assumed already recognized; the experience is built on that.</p>
+    </div>
+    <div class="daily" aria-label="Daily word">
+      <span class="daily-label">Aaj ka shabd · Daily word</span>
+      <button class="daily-card" id="dailyCard" aria-pressed="false" aria-label="Daily word card, activate to reveal meaning">
+        <span class="daily-inner">
+          <span class="daily-face">
+            <span class="daily-word" id="dailyHindi"></span>
+            <span class="daily-hint" id="dailyTrans"></span>
+          </span>
+          <span class="daily-face back">
+            <span class="daily-eng" id="dailyEng"></span>
+            <span class="daily-ex" id="dailyEx"></span>
+          </span>
+        </span>
+      </button>
+      <button class="speak" id="dailySpeak" aria-label="Listen to the daily word">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="toggle" role="group" aria-label="Mode">
+      <button id="modeLearn" aria-pressed="true">Learn</button>
+      <button id="modeQuiz" aria-pressed="false">Quiz</button>
+    </div>
+    <div class="xp" aria-label="Experience progress">
+      <span class="level" id="levelLabel">Level 1 <span>· Ghar</span></span>
+      <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+      <span class="xp-num" id="xpNum">0 XP</span>
+    </div>
+    <span class="chip" title="Words mastered">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      <span id="masteredNum">0/6</span><span class="dim">mastered</span>
+    </span>
+    <button class="reset" id="resetBtn" title="Reset XP and mastered words">reset</button>
+  </div>
+
+  <div class="room" id="room">
+    <!-- Flat illustrated room. Cards are anchored to these objects, as in the AR Lens. -->
+    <svg class="scene" viewBox="0 0 1180 560" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FCF5E7"/><stop offset="1" stop-color="#F3E7CF"/>
+        </linearGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FBE3B4"/><stop offset="1" stop-color="#F6CFA0"/>
+        </linearGradient>
+      </defs>
+      <rect width="1180" height="560" fill="url(#wall)"/>
+      <!-- wall panelling -->
+      <g stroke="#E9DCC0" stroke-width="2" fill="none">
+        <rect x="330" y="60" width="90" height="150" rx="6"/><rect x="760" y="60" width="90" height="150" rx="6"/>
+        <circle cx="375" cy="105" r="17" fill="#F2B45C"/><path d="M338 196c14-26 30-34 44-22 12 10 24 8 30-2v24z" fill="#9DBE9A"/>
+        <path d="M805 192V104" stroke="#2E6B4C" stroke-width="4" stroke-linecap="round"/>
+        <path d="M805 140c-16 2-26-8-28-24 16-2 26 8 28 24zm0-22c16 2 26-8 28-24-16-2-26 8-28 24z" fill="#7FA98A"/>
+      </g>
+      <!-- floor -->
+      <rect y="408" width="1180" height="152" fill="#E7D5B4"/>
+      <rect y="408" width="1180" height="8" fill="#DCC69C"/>
+      <g stroke="#DCC69C" stroke-width="2">
+        <path d="M0 452h1180M0 500h1180"/>
+        <path d="M180 416v36M520 416v36M880 416v36M340 452v48M700 452v48M1030 452v48M160 500v60M590 500v60M960 500v60"/>
+      </g>
+      <ellipse cx="590" cy="508" rx="310" ry="40" fill="#DCE8D8"/>
+      <ellipse cx="590" cy="508" rx="262" ry="30" fill="none" stroke="#B9D0B4" stroke-width="3"/>
+
+      <!-- door (दरवाज़ा) -->
+      <g>
+        <rect x="84" y="74" width="162" height="340" rx="8" fill="#B98A5A"/>
+        <rect x="96" y="86" width="138" height="328" rx="5" fill="#C99A68"/>
+        <rect x="114" y="108" width="102" height="118" rx="6" fill="none" stroke="#A87A4C" stroke-width="5"/>
+        <rect x="114" y="252" width="102" height="132" rx="6" fill="none" stroke="#A87A4C" stroke-width="5"/>
+        <circle cx="216" cy="262" r="9" fill="#E08A2E"/><circle cx="216" cy="262" r="3.5" fill="#B96A1B"/>
+      </g>
+
+      <!-- kitchen (रसोई) -->
+      <g>
+        <rect x="452" y="150" width="276" height="10" rx="5" fill="#A87A4C"/>
+        <g><rect x="478" y="112" width="30" height="38" rx="5" fill="#E8B04B"/><rect x="522" y="104" width="26" height="46" rx="5" fill="#C4552D"/><rect x="562" y="116" width="34" height="34" rx="5" fill="#7FA98A"/><rect x="640" y="108" width="28" height="42" rx="5" fill="#E08A2E"/></g>
+        <path d="M676 150v22" stroke="#8A6A45" stroke-width="4"/><circle cx="676" cy="186" r="15" fill="#5A4632"/><circle cx="676" cy="186" r="9" fill="#7A6248"/>
+        <rect x="440" y="258" width="300" height="16" rx="6" fill="#8A6A45"/>
+        <rect x="452" y="274" width="276" height="140" fill="#2E6B4C"/>
+        <g fill="#26573E"><rect x="466" y="288" width="76" height="112" rx="5"/><rect x="552" y="288" width="76" height="112" rx="5"/><rect x="638" y="288" width="76" height="112" rx="5"/></g>
+        <g fill="#E8B04B"><circle cx="532" cy="344" r="5"/><circle cx="618" cy="344" r="5"/><circle cx="704" cy="344" r="5"/></g>
+        <!-- stove + kettle -->
+        <rect x="478" y="246" width="92" height="12" rx="6" fill="#4A3826"/>
+        <circle cx="500" cy="252" r="9" fill="#2B2118"/><circle cx="546" cy="252" r="9" fill="#2B2118"/>
+        <path d="M504 246l6-26h28l6 26z" fill="#C4552D"/><rect x="516" y="212" width="16" height="8" rx="3" fill="#8A3A1E"/>
+        <path d="M512 224c6-8 18-8 24 0" fill="none" stroke="#8A3A1E" stroke-width="4" stroke-linecap="round"/>
+        <path d="M540 232l16-8-3 12z" fill="#8A3A1E"/>
+        <!-- fruit bowl -->
+        <path d="M622 246h64c-4 12-16 18-32 18s-28-6-32-18z" fill="#E08A2E"/>
+        <circle cx="640" cy="240" r="10" fill="#C4552D"/><circle cx="660" cy="238" r="10" fill="#E8B04B"/><circle cx="650" cy="230" r="10" fill="#7FA98A"/>
+      </g>
+
+      <!-- window (खिड़की) -->
+      <g>
+        <rect x="896" y="50" width="218" height="196" rx="10" fill="#B98A5A"/>
+        <rect x="908" y="62" width="194" height="172" fill="url(#sky)"/>
+        <circle cx="1046" cy="108" r="24" fill="#F2B45C"/>
+        <path d="M908 234c40-44 78-52 112-30 30 19 54 14 82-8v38z" fill="#9DBE9A"/>
+        <path d="M908 234c30-26 62-30 92-14 34 18 68 12 102-14v28z" fill="#7FA98A"/>
+        <path d="M1005 62v172M908 148h194" stroke="#B98A5A" stroke-width="8"/>
+        <path d="M896 50h34v150c-14-8-24-24-26-44-2-30-4-68-8-106z" fill="#C4552D" opacity=".88"/>
+        <path d="M1114 50h-34v150c14-8 24-24 26-44 2-30 4-68 8-106z" fill="#C4552D" opacity=".88"/>
+        <rect x="888" y="242" width="234" height="12" rx="6" fill="#A87A4C"/>
+        <rect x="962" y="214" width="34" height="28" rx="4" fill="#C4552D"/>
+        <path d="M979 214c-12-16-26-18-34-12 8 10 20 14 34 12zm0 0c2-18 12-28 24-30 2 14-8 26-24 30zm0 0c-4-16 2-28 12-34 6 12 2 26-12 34z" fill="#2E6B4C"/>
+      </g>
+
+      <!-- chair (कुर्सी) -->
+      <g>
+        <rect x="188" y="330" width="16" height="128" rx="7" fill="#A87A4C"/>
+        <rect x="286" y="330" width="16" height="128" rx="7" fill="#A87A4C"/>
+        <rect x="188" y="344" width="114" height="16" rx="8" fill="#C99A68"/>
+        <rect x="188" y="380" width="114" height="16" rx="8" fill="#C99A68"/>
+        <rect x="174" y="424" width="144" height="20" rx="9" fill="#2E6B4C"/>
+        <path d="M188 444l-8 64M304 444l8 64" stroke="#A87A4C" stroke-width="13" stroke-linecap="round"/>
+      </g>
+
+      <!-- table (मेज़) -->
+      <g>
+        <path d="M462 408l-14 100M718 408l14 100" stroke="#A87A4C" stroke-width="14" stroke-linecap="round"/>
+        <rect x="422" y="386" width="336" height="22" rx="11" fill="#C99A68"/>
+        <rect x="422" y="386" width="336" height="8" rx="4" fill="#DDB07E"/>
+        <!-- book + chai on table -->
+        <g transform="rotate(-5 482 378)"><rect x="448" y="366" width="68" height="20" rx="4" fill="#C4552D"/><rect x="454" y="370" width="56" height="12" rx="2" fill="#FFF6E8"/></g>
+        <path d="M692 362h38l-5 24h-28z" fill="#E08A2E"/>
+        <path d="M730 368c10-2 14 4 10 10-3 5-9 6-13 4" fill="none" stroke="#E08A2E" stroke-width="5"/>
+        <path d="M702 352c-4-6 4-8 0-14M716 352c-4-6 4-8 0-14" fill="none" stroke="#C9B48E" stroke-width="3.5" stroke-linecap="round"/>
+      </g>
+
+      <!-- shelf + books (किताब) -->
+      <g>
+        <rect x="902" y="288" width="206" height="222" rx="8" fill="#B98A5A"/>
+        <rect x="914" y="300" width="182" height="198" fill="#F3E7CF"/>
+        <rect x="914" y="362" width="182" height="10" fill="#A87A4C"/>
+        <rect x="914" y="430" width="182" height="10" fill="#A87A4C"/>
+        <g>
+          <rect x="926" y="312" width="20" height="50" rx="3" fill="#C4552D"/><rect x="950" y="306" width="18" height="56" rx="3" fill="#2E6B4C"/>
+          <rect x="972" y="316" width="22" height="46" rx="3" fill="#E8B04B"/><rect x="998" y="310" width="17" height="52" rx="3" fill="#7FA98A"/>
+          <rect x="1028" y="322" width="52" height="14" rx="3" fill="#C4552D"/><rect x="1034" y="338" width="44" height="13" rx="3" fill="#2E6B4C"/>
+          <rect x="928" y="382" width="19" height="48" rx="3" fill="#E08A2E"/><rect x="951" y="376" width="21" height="54" rx="3" fill="#C4552D"/>
+          <rect x="976" y="386" width="17" height="44" rx="3" fill="#2E6B4C"/>
+          <circle cx="1046" cy="404" r="24" fill="#FFF6E8" stroke="#A87A4C" stroke-width="5"/>
+          <path d="M1046 404v-14M1046 404l10 6" stroke="#2B2118" stroke-width="4" stroke-linecap="round"/>
+          <rect x="930" y="456" width="64" height="34" rx="5" fill="#7FA98A"/><rect x="1008" y="448" width="70" height="42" rx="5" fill="#E8B04B"/>
+        </g>
+      </g>
+
+      <!-- pendant lamp -->
+      <path d="M300 0v52" stroke="#8A6A45" stroke-width="4"/>
+      <path d="M272 84l28-32 28 32z" fill="#2E6B4C"/><circle cx="300" cy="90" r="9" fill="#F2B45C"/>
+      <path d="M880 0v52" stroke="#8A6A45" stroke-width="4"/>
+      <path d="M852 84l28-32 28 32z" fill="#2E6B4C"/><circle cx="880" cy="90" r="9" fill="#F2B45C"/>
+
+      <!-- connector lines + anchor dots (drawn by JS to match card positions) -->
+      <g id="connectors"></g>
+    </svg>
+
+    <div class="qprogress"><div class="qprogress-fill" id="qProgressFill"></div></div>
+    <div class="quizbar" aria-live="polite">
+      <span id="prompt"></span>
+      <span class="qstat flame" id="streakStat" title="Streak">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c1 3.2-.6 5-2 6.6C8.7 10.6 7.5 12 7.5 14a4.6 4.6 0 0 0 9.2 0c0-1.4-.6-2.5-1.3-3.7-.3 1-1 1.8-2 2.2.4-2.9.2-6.6-1.4-10zM12 21.5a7.5 7.5 0 0 1-7.5-7.5c0-3 1.7-5.2 3.2-7C9.3 5 10.6 3.2 10.9.8c3 1.9 4.4 4.9 4.6 7.9.7-.7 1.2-1.6 1.5-2.7 1.6 1.9 2.5 4.3 2.5 8A7.5 7.5 0 0 1 12 21.5z" transform="scale(.92) translate(1 1)"/></svg>
+        <span id="streakNum">0</span>
+      </span>
+      <span class="qstat" title="Score"><span id="scoreNum">0</span><span style="font-weight:500;color:var(--faint)">pts</span></span>
+      <span class="qstat hide-sm" id="timerStat" title="Time">0:00</span>
+      <span class="qstat hide-sm" id="countStat">1/6</span>
+    </div>
+
+    <div class="end" id="endScreen" role="dialog" aria-modal="false" aria-labelledby="endTitle">
+      <div class="end-panel">
+        <div class="medal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-2 7 5.5-3 5.5 3-2-7"/><path d="m9.5 9 2 2 3.5-3.5"/></svg>
+        </div>
+        <h2 id="endTitle">Bahut badhiya!</h2>
+        <p class="hindi-line">बहुत बढ़िया · kal phir milte hain</p>
+        <div class="end-stats">
+          <div><b id="endScore">0</b><span>Score</span></div>
+          <div><b id="endStreak">0</b><span>Best streak</span></div>
+          <div><b id="endTime">0:00</b><span>Time</span></div>
+          <div><b id="endXp">+0</b><span>XP earned</span></div>
+        </div>
+        <div class="end-actions">
+          <button class="cta" id="playAgain">Play again</button>
+          <button class="ghost" id="backLearn">Back to Learn</button>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="confetti" aria-hidden="true"></canvas>
+  </div>
+</main>
+
+<footer>
+  <b>Concept aid only</b> — the submission is the SPECS AR Lens built in Lens Studio via CLAD. This page just previews the idea in a browser.
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* Words anchored to room objects. x/y = card position (% of room),
+   dot = anchor point on the object itself (SVG coords, viewBox 1180x560). */
+const WORDS = [
+  {id:'darwaza', hindi:'दरवाज़ा', trans:'darwaza', english:'door',    ex:'Darwaza kholo.',            x:3.5,  y:5,  dot:[216,262]},
+  {id:'rasoi',   hindi:'रसोई',    trans:'rasoi',   english:'kitchen', ex:'Rasoi mein khana banta hai.',x:42.9, y:3,  dot:[590,252]},
+  {id:'khidki',  hindi:'खिड़की',  trans:'khidki',  english:'window',  ex:'Khidki se hawa aati hai.',  x:78,   y:5,  dot:[1005,148]},
+  {id:'kursi',   hindi:'कुर्सी',  trans:'kursi',   english:'chair',   ex:'Kursi par baitho.',         x:4,    y:60, dot:[302,433]},
+  {id:'mez',     hindi:'मेज़',    trans:'mez',     english:'table',   ex:'Mez par kitab hai.',        x:42.9, y:63, dot:[742,397]},
+  {id:'kitab',   hindi:'किताब',   trans:'kitab',   english:'book',    ex:'Ye meri kitab hai.',        x:78,   y:60, dot:[940,318]},
+];
+/* Extra words so the daily banner rotates beyond the six room words. */
+const DAILY = [
+  {hindi:'पानी', trans:'paani', english:'water', ex:'Thanda paani piyo.'},
+  {hindi:'चाय', trans:'chai', english:'tea', ex:'Ek cup chai milegi?'},
+  {hindi:'सुबह', trans:'subah', english:'morning', ex:'Subah jaldi utho.'},
+  {hindi:'दोस्त', trans:'dost', english:'friend', ex:'Woh mera dost hai.'},
+  {hindi:'घर', trans:'ghar', english:'home', ex:'Mera ghar paas hai.'},
+  {hindi:'बाज़ार', trans:'bazaar', english:'market', ex:'Bazaar chalein?'},
+  {hindi:'खाना', trans:'khana', english:'food', ex:'Khana taiyaar hai.'},
+  {hindi:'फूल', trans:'phool', english:'flower', ex:'Ye phool sundar hai.'},
+  {hindi:'बिल्ली', trans:'billi', english:'cat', ex:'Billi doodh peeti hai.'},
+  {hindi:'सूरज', trans:'suraj', english:'sun', ex:'Suraj nikal aaya.'},
+  {hindi:'चाँद', trans:'chaand', english:'moon', ex:'Chaand chamak raha hai.'},
+  {hindi:'बारिश', trans:'baarish', english:'rain', ex:'Baarish ho rahi hai.'},
+  {hindi:'मुस्कान', trans:'muskaan', english:'smile', ex:'Tumhari muskaan achhi hai.'},
+  {hindi:'सफ़र', trans:'safar', english:'journey', ex:'Safar lamba hai.'},
+];
+const LEVELS = [
+  {at:0,   name:'Ghar'},
+  {at:60,  name:'Bazaar'},
+  {at:140, name:'Sheher'},
+  {at:260, name:'Yatra'},
+];
+const SPEAKER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const FLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>';
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- persistent progress ---------- */
+const STORE_KEY = 'shabdGhar.v1';
+let state = {xp:0, mastered:[], bestStreak:0, lastDaily:''};
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  if (saved && typeof saved.xp === 'number') state = Object.assign(state, saved);
+} catch (e) { /* private mode etc. — progress just won't persist */ }
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+const $ = id => document.getElementById(id);
+const room = $('room');
+
+function levelFor(xp) {
+  let i = 0;
+  LEVELS.forEach((l, idx) => { if (xp >= l.at) i = idx; });
+  return i;
+}
+function renderProgress() {
+  const i = levelFor(state.xp);
+  const cur = LEVELS[i], next = LEVELS[i + 1];
+  $('levelLabel').innerHTML = 'Level ' + (i + 1) + ' <span>· ' + cur.name + '</span>';
+  const pct = next ? Math.min(100, ((state.xp - cur.at) / (next.at - cur.at)) * 100) : 100;
+  $('xpFill').style.width = pct + '%';
+  $('xpNum').textContent = next ? state.xp + ' / ' + next.at + ' XP' : state.xp + ' XP · max level';
+  $('masteredNum').textContent = state.mastered.length + '/' + WORDS.length;
+  if (typeof renderFocusMeta === 'function' && cardEls[focusedId]) renderFocusMeta();
+}
+function addXp(amount, anchorEl) {
+  const before = levelFor(state.xp);
+  state.xp += amount;
+  const after = levelFor(state.xp);
+  save(); renderProgress();
+  if (anchorEl) {
+    const pop = document.createElement('span');
+    pop.className = 'xp-pop'; pop.textContent = '+' + amount + ' XP';
+    anchorEl.appendChild(pop);
+    setTimeout(() => pop.remove(), 1150);
+  }
+  if (after > before) {
+    setTimeout(() => toast('<b>Level ' + (after + 1) + ' unlocked · ' + LEVELS[after].name + '</b> — naye shabd jald aa rahe hain.'), 450);
+    burst(room.clientWidth / 2, 90, 70);
+  }
+}
+
+/* ---------- toast ---------- */
+let toastTimer = null;
+function toast(html) {
+  const t = $('toast');
+  t.innerHTML = html;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ---------- speech ---------- */
+let voices = [];
+function loadVoices() { if ('speechSynthesis' in window) voices = speechSynthesis.getVoices(); }
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function speak(text, lang, btn) {
+  if (!('speechSynthesis' in window)) {
+    toast('Audio is not supported in this browser — read it aloud: <b>' + text + '</b>');
+    return;
+  }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  u.rate = lang === 'hi-IN' ? 0.82 : 0.95;
+  const voice = voices.find(v => v.lang && v.lang.replace('_','-').toLowerCase() === lang.toLowerCase())
+             || voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0,2)));
+  if (voice) u.voice = voice;
+  if (btn) {
+    btn.classList.add('speaking');
+    u.onend = u.onerror = () => btn.classList.remove('speaking');
+  }
+  speechSynthesis.speak(u);
+}
+
+/* ---------- confetti-lite ---------- */
+const canvas = $('confetti'), ctx = canvas.getContext('2d');
+let particles = [], rafId = null;
+function sizeCanvas() { canvas.width = room.clientWidth; canvas.height = room.clientHeight; }
+window.addEventListener('resize', sizeCanvas);
+function burst(x, y, count) {
+  if (reducedMotion) return;
+  sizeCanvas();
+  const colors = ['#1E5B3F', '#E08A2E', '#C4552D', '#E8B04B', '#7FA98A'];
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2, v = 2.5 + Math.random() * 5.5;
+    particles.push({
+      x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3.2,
+      w: 5 + Math.random() * 6, h: 3 + Math.random() * 5,
+      rot: Math.random() * Math.PI, vr: (Math.random() - .5) * .3,
+      color: colors[i % colors.length], life: 1, decay: .008 + Math.random() * .01,
+    });
+  }
+  if (!rafId) tickConfetti();
+}
+function tickConfetti() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles = particles.filter(p => p.life > 0 && p.y < canvas.height + 20);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.vy += .16; p.vx *= .985; p.rot += p.vr; p.life -= p.decay;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    ctx.restore();
+  });
+  rafId = particles.length ? requestAnimationFrame(tickConfetti) : null;
+  if (!rafId) ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+function burstAtCard(wrap, count) {
+  const r = wrap.getBoundingClientRect(), rr = room.getBoundingClientRect();
+  burst(r.left - rr.left + r.width / 2, r.top - rr.top + r.height / 2, count);
+}
+
+/* ---------- build cards + connectors ---------- */
+const cardEls = {};
+const connectors = $('connectors');
+const SVGNS = 'http://www.w3.org/2000/svg';
+WORDS.forEach((w, idx) => {
+  // connector: dashed line from card edge to the anchor dot on the object
+  const cardCx = (w.x / 100) * 1180 + 84;
+  const cardCy = (w.y / 100) * 560 + 52;
+  const line = document.createElementNS(SVGNS, 'line');
+  line.setAttribute('x1', cardCx); line.setAttribute('y1', cardCy);
+  line.setAttribute('x2', w.dot[0]); line.setAttribute('y2', w.dot[1]);
+  line.setAttribute('stroke', '#1E5B3F'); line.setAttribute('stroke-width', '2');
+  line.setAttribute('stroke-dasharray', '2 7'); line.setAttribute('stroke-linecap', 'round');
+  line.setAttribute('opacity', '.45');
+  connectors.appendChild(line);
+  const halo = document.createElementNS(SVGNS, 'circle');
+  halo.setAttribute('cx', w.dot[0]); halo.setAttribute('cy', w.dot[1]); halo.setAttribute('r', '11');
+  halo.setAttribute('fill', 'rgba(224,138,46,.25)');
+  connectors.appendChild(halo);
+  const dot = document.createElementNS(SVGNS, 'circle');
+  dot.setAttribute('cx', w.dot[0]); dot.setAttribute('cy', w.dot[1]); dot.setAttribute('r', '5.5');
+  dot.setAttribute('fill', '#E08A2E'); dot.setAttribute('stroke', '#FFF9F0'); dot.setAttribute('stroke-width', '2.5');
+  connectors.appendChild(dot);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'card-wrap' + (state.mastered.includes(w.id) ? ' mastered' : '');
+  wrap.dataset.id = w.id;
+  wrap.style.left = w.x + '%'; wrap.style.top = w.y + '%';
+
+  const btn = document.createElement('button');
+  btn.className = 'card';
+  btn.style.animationDelay = (idx * .55) + 's';
+  btn.setAttribute('aria-pressed', 'false');
+  btn.setAttribute('aria-label', w.hindi + ' (' + w.trans + '). Activate to flip and see the English meaning.');
+  btn.innerHTML =
+    '<span class="inner">' +
+      '<span class="face front">' +
+        '<span class="mastered-badge">' + CHECK_SVG + '</span>' +
+        '<span class="word">' + w.hindi + '</span>' +
+        '<span class="trans">' + w.trans + '</span>' +
+        '<span class="flip-hint">' + FLIP_SVG + '</span>' +
+      '</span>' +
+      '<span class="face back">' +
+        '<span class="mastered-badge">' + CHECK_SVG + '</span>' +
+        '<span class="eng">' + w.english + '</span>' +
+        '<span class="ex">' + w.ex + '</span>' +
+      '</span>' +
+    '</span>';
+  btn.addEventListener('click', () => onCard(w, wrap, btn));
+
+  const speakBtn = document.createElement('button');
+  speakBtn.className = 'speak';
+  speakBtn.innerHTML = SPEAKER_SVG;
+  speakBtn.setAttribute('aria-label', 'Listen: ' + w.hindi);
+  speakBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (btn.classList.contains('flipped')) speak(w.english + '. ' + w.ex, 'en-IN', speakBtn);
+    else speak(w.hindi, 'hi-IN', speakBtn);
+  });
+
+  const meta = document.createElement('span');
+  meta.className = 'focus-meta';
+  meta.setAttribute('aria-hidden', 'true');
+
+  wrap.appendChild(btn);
+  wrap.appendChild(speakBtn);
+  wrap.appendChild(meta);
+  wrap.addEventListener('mouseenter', () => setFocus(w.id));
+  wrap.addEventListener('focusin', () => setFocus(w.id));
+  room.appendChild(wrap);
+  cardEls[w.id] = {wrap, btn, speakBtn, meta};
+});
+
+let focusedId = WORDS[0].id;
+function setFocus(id) {
+  focusedId = id;
+  Object.entries(cardEls).forEach(([cid, els]) => els.wrap.classList.toggle('focused', cid === id));
+  renderFocusMeta();
+}
+function renderFocusMeta() {
+  const els = cardEls[focusedId];
+  if (!els) return;
+  if (mode === 'quiz' && quiz) {
+    els.meta.textContent = 'Streak ' + quiz.streak + ' · ' + Math.min(quiz.i + 1, WORDS.length) + '/' + WORDS.length + ' · ' + quiz.score + ' pts';
+  } else {
+    els.meta.innerHTML = WORDS.map(w =>
+      '<span class="dot' + (state.mastered.includes(w.id) ? ' done' : (w.id === focusedId ? ' now' : '')) + '"></span>'
+    ).join('') + '<span>' + state.mastered.length + '/' + WORDS.length + ' mastered</span>';
+  }
+}
+function markMastered(w, wrap) {
+  if (state.mastered.includes(w.id)) return false;
+  state.mastered.push(w.id);
+  wrap.classList.add('mastered');
+  save(); renderProgress();
+  return true;
+}
+
+/* ---------- modes + quiz ---------- */
+let mode = 'learn';
+let quiz = null;
+
+function setMode(next) {
+  mode = next;
+  $('modeLearn').setAttribute('aria-pressed', String(next === 'learn'));
+  $('modeQuiz').setAttribute('aria-pressed', String(next === 'quiz'));
+  document.body.classList.toggle('quiz', next === 'quiz');
+  $('endScreen').classList.remove('show');
+  if (next === 'quiz') startQuiz();
+  else { stopTimer(); quiz = null; resetCards(); }
+}
+function resetCards() {
+  Object.values(cardEls).forEach(({wrap, btn}) => {
+    wrap.classList.remove('correct', 'wrong');
+    btn.classList.remove('flipped');
+    btn.setAttribute('aria-pressed', 'false');
+  });
+}
+$('modeLearn').addEventListener('click', () => setMode('learn'));
+$('modeQuiz').addEventListener('click', () => setMode('quiz'));
+$('playAgain').addEventListener('click', () => { $('endScreen').classList.remove('show'); startQuiz(); });
+$('backLearn').addEventListener('click', () => setMode('learn'));
+
+function fmtTime(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function startTimer() {
+  stopTimer();
+  quiz.timer = setInterval(() => {
+    quiz.seconds++;
+    $('timerStat').textContent = fmtTime(quiz.seconds);
+  }, 1000);
+}
+function stopTimer() { if (quiz && quiz.timer) clearInterval(quiz.timer); }
+
+function startQuiz() {
+  resetCards();
+  quiz = {
+    round: [...WORDS].sort(() => Math.random() - .5),
+    i: 0, score: 0, streak: 0, best: 0, attempts: 0,
+    seconds: 0, timer: null, locked: false, xpEarned: 0,
+  };
+  $('timerStat').textContent = '0:00';
+  renderQuizHud();
+  ask();
+  startTimer();
+}
+function renderQuizHud() {
+  $('streakNum').textContent = quiz.streak;
+  $('streakStat').classList.toggle('hot', quiz.streak >= 2);
+  $('scoreNum').textContent = quiz.score;
+  $('countStat').textContent = Math.min(quiz.i + 1, WORDS.length) + '/' + WORDS.length;
+  $('qProgressFill').style.width = (quiz.i / WORDS.length * 100) + '%';
+  renderFocusMeta();
+}
+function ask() {
+  const w = quiz.round[quiz.i];
+  if (!w) return;
+  quiz.attempts = 0;
+  $('prompt').innerHTML = 'Where is <b>“' + w.english + '”</b>?';
+  renderQuizHud();
+}
+function onCard(w, wrap, btn) {
+  setFocus(w.id);
+  if (mode === 'learn') {
+    const nowFlipped = btn.classList.toggle('flipped');
+    btn.setAttribute('aria-pressed', String(nowFlipped));
+    if (nowFlipped && markMastered(w, wrap)) {
+      addXp(10, wrap);
+      burstAtCard(wrap, 26);
+      if (state.mastered.length === WORDS.length)
+        setTimeout(() => toast('<b>All 6 ghar words mastered.</b> Quiz mode mein test karo.'), 500);
+      else {
+        const next = WORDS.find(x => !state.mastered.includes(x.id));
+        if (next) setTimeout(() => setFocus(next.id), 1100);
+      }
+    }
+    return;
+  }
+  // quiz mode
+  if (!quiz || quiz.locked) return;
+  const target = quiz.round[quiz.i];
+  if (w.id !== target.id) {
+    quiz.streak = 0;
+    quiz.attempts++;
+    quiz.score = Math.max(0, quiz.score - 20);
+    wrap.classList.remove('wrong'); void wrap.offsetWidth; wrap.classList.add('wrong');
+    if (quiz.attempts >= 2)
+      $('prompt').innerHTML = 'Hint: it starts with <b>“' + target.hindi.charAt(0) + '”</b> (' + target.trans.slice(0, 2) + '…)';
+    renderQuizHud();
+    return;
+  }
+  quiz.locked = true;
+  quiz.streak++;
+  quiz.best = Math.max(quiz.best, quiz.streak);
+  const points = 100 + (quiz.streak - 1) * 25 - quiz.attempts * 20;
+  quiz.score += Math.max(40, points);
+  quiz.i++;
+  wrap.classList.add('correct');
+  btn.classList.add('flipped');
+  btn.setAttribute('aria-pressed', 'true');
+  burstAtCard(wrap, 34);
+  const firstMastery = markMastered(w, wrap);
+  const xpGain = firstMastery ? 10 : 5;
+  quiz.xpEarned += xpGain;
+  addXp(xpGain, wrap);
+  $('prompt').innerHTML = '<span class="sahi">Sahi!</span> ' + w.hindi + ' = ' + w.english;
+  renderQuizHud();
+  setTimeout(() => {
+    quiz.locked = false;
+    if (quiz.i >= quiz.round.length) endQuiz();
+    else ask();
+  }, 850);
+}
+function endQuiz() {
+  stopTimer();
+  $('qProgressFill').style.width = '100%';
+  $('countStat').textContent = WORDS.length + '/' + WORDS.length;
+  if (quiz.best > state.bestStreak) { state.bestStreak = quiz.best; save(); }
+  $('endScore').textContent = quiz.score;
+  $('endStreak').textContent = quiz.best;
+  $('endTime').textContent = fmtTime(quiz.seconds);
+  $('endXp').textContent = '+' + quiz.xpEarned;
+  $('endScreen').classList.add('show');
+  burst(room.clientWidth / 2, room.clientHeight / 2.6, 110);
+  setTimeout(() => burst(room.clientWidth * .28, room.clientHeight / 3, 50), 260);
+  setTimeout(() => burst(room.clientWidth * .72, room.clientHeight / 3, 50), 430);
+  $('playAgain').focus();
+}
+
+/* ---------- daily word (rotates by date) ---------- */
+const today = new Date();
+const dayIndex = Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 86400000);
+const daily = DAILY[((dayIndex % DAILY.length) + DAILY.length) % DAILY.length];
+$('dailyHindi').textContent = daily.hindi;
+$('dailyTrans').textContent = daily.trans + ' · tap to reveal';
+$('dailyEng').textContent = daily.english;
+$('dailyEx').textContent = daily.ex;
+const todayKey = today.getFullYear() + '-' + (today.getMonth() + 1) + '-' + today.getDate();
+$('dailyCard').addEventListener('click', () => {
+  const card = $('dailyCard');
+  const nowFlipped = card.classList.toggle('flipped');
+  card.setAttribute('aria-pressed', String(nowFlipped));
+  if (nowFlipped && state.lastDaily !== todayKey) {
+    state.lastDaily = todayKey;
+    save();
+    addXp(5, null);
+    toast('Daily word done: <b>' + daily.hindi + ' = ' + daily.english + '</b> · +5 XP');
+  }
+});
+$('dailySpeak').addEventListener('click', e => {
+  const flipped = $('dailyCard').classList.contains('flipped');
+  if (flipped) speak(daily.english + '. ' + daily.ex, 'en-IN', e.currentTarget);
+  else speak(daily.hindi, 'hi-IN', e.currentTarget);
+});
+
+/* ---------- reset ---------- */
+$('resetBtn').addEventListener('click', () => {
+  state = {xp:0, mastered:[], bestStreak:0, lastDaily:''};
+  save(); renderProgress();
+  Object.values(cardEls).forEach(({wrap}) => wrap.classList.remove('mastered'));
+  if (mode === 'quiz') startQuiz(); else resetCards();
+  toast('Progress reset. <b>Phir se shuru karte hain.</b>');
+});
+
+renderProgress();
+setFocus(WORDS[0].id);
+sizeCanvas();
+</script>
+</body>
+</html>
